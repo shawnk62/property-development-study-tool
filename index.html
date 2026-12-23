@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Property Development Residual Study Tool</title>
+<style>
+body { font-family: system-ui, sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+h1 { font-size: 1.4rem; }
+label { display: block; margin-top: 0.8rem; font-weight: 500; }
+input[type=number], textarea { width: 100%; padding: 0.4rem; box-sizing: border-box; }
+.note { background: #f0f7ff; padding: 0.6rem; border-left: 3px solid #0066cc; margin: 0.4rem 0; font-size: 0.9rem; display: none; }
+.result { background: #f5f5f5; padding: 1rem; margin-top: 1rem; }
+button { margin-top: 1rem; padding: 0.5rem 1rem; }
+.toggle { margin: 1rem 0; }
+</style>
+</head>
+<body>
+<h1>Residual Feasibility Study Tool</h1>
+<p>Minimal practice calculator for SSUD71-124. Enter your own numbers. All calculations are automatic and transparent.</p>
+
+<div class="toggle">
+<label><input type="checkbox" id="learningMode"> Learning mode (show explanatory notes)</label>
+</div>
+
+<div id="notes">
+<div class="note" data-for="residual">Residual land value is the maximum price that can be paid for the site while still achieving the target developer margin. It is the primary pre-commitment decision metric (Reed; Moorhead et al.).</div>
+<div class="note" data-for="planning">A planning control (density, height, overlay or infrastructure charge) changes either yield or cost. That change flows directly into residual land value.</div>
+<div class="note" data-for="sensitivity">Varying one input at a time isolates the effect of that risk factor on residual value and margin (Moorhead et al.).</div>
+</div>
+
+<label>Gross realisation ($)</label>
+<input type="number" id="gr" value="0" step="1000">
+
+<label>Selling costs ($)</label>
+<input type="number" id="selling" value="0" step="1000">
+
+<label>Construction costs ($)</label>
+<input type="number" id="construction" value="0" step="1000">
+
+<label>Infrastructure charges ($)</label>
+<input type="number" id="infra" value="0" step="1000">
+
+<label>Government taxes and charges ($)</label>
+<input type="number" id="gov" value="0" step="1000">
+
+<label>Professional fees ($)</label>
+<input type="number" id="fees" value="0" step="1000">
+
+<label>Contingency ($)</label>
+<input type="number" id="contingency" value="0" step="1000">
+
+<label>Finance costs ($)</label>
+<input type="number" id="finance" value="0" step="1000">
+
+<label>Target developer margin / profit ($)</label>
+<input type="number" id="margin" value="0" step="1000">
+
+<div class="result">
+<strong>Residual land value:</strong> $<span id="residual">0</span><br>
+<strong>Margin on cost:</strong> <span id="moc">0</span>%<br>
+<strong>Margin on realisation:</strong> <span id="mor">0</span>%
+</div>
+
+<h2>Sensitivity (one variable at a time)</h2>
+<label>Vary end-sale / rent by (%)</label>
+<input type="number" id="sensSale" value="0" step="1">
+<label>Vary construction cost by (%)</label>
+<input type="number" id="sensConst" value="0" step="1">
+<label>Vary infrastructure charge by (%)</label>
+<input type="number" id="sensInfra" value="0" step="1">
+<button onclick="runSensitivity()">Recalculate sensitivity</button>
+<div class="result" id="sensResult"></div>
+
+<h2>Your notes</h2>
+<label>Process sequence and critical assessment</label>
+<textarea id="notesText" rows="6" placeholder="Write your own explanation here..."></textarea>
+
+<script>
+function calc() {
+  const gr = +document.getElementById('gr').value || 0;
+  const selling = +document.getElementById('selling').value || 0;
+  const construction = +document.getElementById('construction').value || 0;
+  const infra = +document.getElementById('infra').value || 0;
+  const gov = +document.getElementById('gov').value || 0;
+  const fees = +document.getElementById('fees').value || 0;
+  const contingency = +document.getElementById('contingency').value || 0;
+  const finance = +document.getElementById('finance').value || 0;
+  const margin = +document.getElementById('margin').value || 0;
+
+  const totalCostsExLand = selling + construction + infra + gov + fees + contingency + finance;
+  const residual = gr - totalCostsExLand - margin;
+  const totalDevCost = totalCostsExLand + Math.max(residual, 0);
+  const moc = totalDevCost > 0 ? (margin / totalDevCost * 100) : 0;
+  const mor = gr > 0 ? (margin / gr * 100) : 0;
+
+  document.getElementById('residual').textContent = residual.toLocaleString(undefined, {maximumFractionDigits:0});
+  document.getElementById('moc').textContent = moc.toFixed(1);
+  document.getElementById('mor').textContent = mor.toFixed(1);
+}
+
+function runSensitivity() {
+  const baseGR = +document.getElementById('gr').value || 0;
+  const baseConst = +document.getElementById('construction').value || 0;
+  const baseInfra = +document.getElementById('infra').value || 0;
+  const salePct = +document.getElementById('sensSale').value || 0;
+  const constPct = +document.getElementById('sensConst').value || 0;
+  const infraPct = +document.getElementById('sensInfra').value || 0;
+
+  // Simple display of adjusted residual (user can re-enter for full calc)
+  const adjGR = baseGR * (1 + salePct/100);
+  const adjConst = baseConst * (1 + constPct/100);
+  const adjInfra = baseInfra * (1 + infraPct/100);
+  document.getElementById('sensResult').innerHTML = 
+    `Adjusted gross realisation: $${adjGR.toLocaleString()}<br>` +
+    `Adjusted construction: $${adjConst.toLocaleString()}<br>` +
+    `Adjusted infrastructure: $${adjInfra.toLocaleString()}<br>` +
+    `<em>Re-enter these values above and click away to see full residual update.</em>`;
+}
+
+document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('input', calc));
+calc();
+
+document.getElementById('learningMode').addEventListener('change', function() {
+  document.querySelectorAll('.note').forEach(n => n.style.display = this.checked ? 'block' : 'none');
+});
+</script>
+</body>
+</html>
