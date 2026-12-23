@@ -8,7 +8,7 @@
 body { font-family: system-ui, sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
 h1 { font-size: 1.4rem; }
 label { display: block; margin-top: 0.8rem; font-weight: 500; }
-input[type=number], textarea, select { width: 100%; padding: 0.4rem; box-sizing: border-box; }
+input[type=text], textarea, select { width: 100%; padding: 0.4rem; box-sizing: border-box; }
 .note { background: #f0f7ff; padding: 0.6rem; border-left: 3px solid #0066cc; margin: 0.4rem 0; font-size: 0.9rem; display: none; }
 .result { background: #f5f5f5; padding: 1rem; margin-top: 1rem; }
 button { margin-top: 1rem; padding: 0.5rem 1rem; }
@@ -54,39 +54,39 @@ button { margin-top: 1rem; padding: 0.5rem 1rem; }
 
 <label>Gross realisation ($)</label>
 <div class="note">Total expected revenue from sales or capitalised rents of the completed development.</div>
-<input type="number" id="gr" value="0" step="1000">
+<input type="text" id="gr" value="0" inputmode="numeric">
 
 <label>Selling costs ($)</label>
 <div class="note">Agent commissions, marketing, and legal costs associated with selling the finished product.</div>
-<input type="number" id="selling" value="0" step="1000">
+<input type="text" id="selling" value="0" inputmode="numeric">
 
 <label>Construction costs ($)</label>
 <div class="note">All hard construction costs to complete the building or civil works.</div>
-<input type="number" id="construction" value="0" step="1000">
+<input type="text" id="construction" value="0" inputmode="numeric">
 
 <label>Infrastructure charges ($)</label>
 <div class="note">Developer contributions or headworks charges levied by the local authority.</div>
-<input type="number" id="infra" value="0" step="1000">
+<input type="text" id="infra" value="0" inputmode="numeric">
 
 <label>Government taxes and charges ($)</label>
 <div class="note">Stamp duty, GST adjustments, and other statutory taxes applicable to the project.</div>
-<input type="number" id="gov" value="0" step="1000">
+<input type="text" id="gov" value="0" inputmode="numeric">
 
 <label>Professional fees ($)</label>
 <div class="note">Consultants, architects, engineers, project managers, and legal fees.</div>
-<input type="number" id="fees" value="0" step="1000">
+<input type="text" id="fees" value="0" inputmode="numeric">
 
 <label>Contingency ($)</label>
 <div class="note">Allowance for unforeseen cost increases during construction.</div>
-<input type="number" id="contingency" value="0" step="1000">
+<input type="text" id="contingency" value="0" inputmode="numeric">
 
 <label>Finance costs ($)</label>
 <div class="note">Interest and fees on development funding during the project period.</div>
-<input type="number" id="finance" value="0" step="1000">
+<input type="text" id="finance" value="0" inputmode="numeric">
 
 <label>Target developer margin / profit ($)</label>
 <div class="note">The minimum profit the developer requires, expressed as a dollar amount (often derived from a percentage of cost or realisation).</div>
-<input type="number" id="margin" value="0" step="1000">
+<input type="text" id="margin" value="0" inputmode="numeric">
 
 <div class="result">
 <strong>Residual land value:</strong> $<span id="residual">0</span><br>
@@ -127,33 +127,41 @@ const scenarios = [
   {desc: "Combined infrastructure and headworks charges.", gr: 3100000, selling: 155000, construction: 1250000, infra: 480000, gov: 105000, fees: 135000, contingency: 125000, finance: 85000, margin: 400000}
 ];
 
+function formatNumber(num) {
+  return Number(num).toLocaleString(undefined, {maximumFractionDigits: 0});
+}
+
+function parseNumber(str) {
+  return parseFloat(String(str).replace(/,/g, '')) || 0;
+}
+
 function loadScenario() {
   const idx = document.getElementById('scenarioSelect').value;
   if (idx === '') return;
   const s = scenarios[idx];
-  document.getElementById('gr').value = s.gr;
-  document.getElementById('selling').value = s.selling;
-  document.getElementById('construction').value = s.construction;
-  document.getElementById('infra').value = s.infra;
-  document.getElementById('gov').value = s.gov;
-  document.getElementById('fees').value = s.fees;
-  document.getElementById('contingency').value = s.contingency;
-  document.getElementById('finance').value = s.finance;
-  document.getElementById('margin').value = s.margin;
+  document.getElementById('gr').value = formatNumber(s.gr);
+  document.getElementById('selling').value = formatNumber(s.selling);
+  document.getElementById('construction').value = formatNumber(s.construction);
+  document.getElementById('infra').value = formatNumber(s.infra);
+  document.getElementById('gov').value = formatNumber(s.gov);
+  document.getElementById('fees').value = formatNumber(s.fees);
+  document.getElementById('contingency').value = formatNumber(s.contingency);
+  document.getElementById('finance').value = formatNumber(s.finance);
+  document.getElementById('margin').value = formatNumber(s.margin);
   document.getElementById('scenarioDesc').textContent = s.desc;
   calc();
 }
 
 function calc() {
-  const gr = +document.getElementById('gr').value || 0;
-  const selling = +document.getElementById('selling').value || 0;
-  const construction = +document.getElementById('construction').value || 0;
-  const infra = +document.getElementById('infra').value || 0;
-  const gov = +document.getElementById('gov').value || 0;
-  const fees = +document.getElementById('fees').value || 0;
-  const contingency = +document.getElementById('contingency').value || 0;
-  const finance = +document.getElementById('finance').value || 0;
-  const margin = +document.getElementById('margin').value || 0;
+  const gr = parseNumber(document.getElementById('gr').value);
+  const selling = parseNumber(document.getElementById('selling').value);
+  const construction = parseNumber(document.getElementById('construction').value);
+  const infra = parseNumber(document.getElementById('infra').value);
+  const gov = parseNumber(document.getElementById('gov').value);
+  const fees = parseNumber(document.getElementById('fees').value);
+  const contingency = parseNumber(document.getElementById('contingency').value);
+  const finance = parseNumber(document.getElementById('finance').value);
+  const margin = parseNumber(document.getElementById('margin').value);
 
   const totalCostsExLand = selling + construction + infra + gov + fees + contingency + finance;
   const residual = gr - totalCostsExLand - margin;
@@ -161,15 +169,15 @@ function calc() {
   const moc = totalDevCost > 0 ? (margin / totalDevCost * 100) : 0;
   const mor = gr > 0 ? (margin / gr * 100) : 0;
 
-  document.getElementById('residual').textContent = residual.toLocaleString(undefined, {maximumFractionDigits:0});
+  document.getElementById('residual').textContent = formatNumber(residual);
   document.getElementById('moc').textContent = moc.toFixed(1);
   document.getElementById('mor').textContent = mor.toFixed(1);
 }
 
 function runSensitivity() {
-  const baseGR = +document.getElementById('gr').value || 0;
-  const baseConst = +document.getElementById('construction').value || 0;
-  const baseInfra = +document.getElementById('infra').value || 0;
+  const baseGR = parseNumber(document.getElementById('gr').value);
+  const baseConst = parseNumber(document.getElementById('construction').value);
+  const baseInfra = parseNumber(document.getElementById('infra').value);
   const salePct = +document.getElementById('sensSale').value || 0;
   const constPct = +document.getElementById('sensConst').value || 0;
   const infraPct = +document.getElementById('sensInfra').value || 0;
@@ -178,13 +186,22 @@ function runSensitivity() {
   const adjConst = baseConst * (1 + constPct/100);
   const adjInfra = baseInfra * (1 + infraPct/100);
   document.getElementById('sensResult').innerHTML = 
-    `Adjusted gross realisation: $${adjGR.toLocaleString()}<br>` +
-    `Adjusted construction: $${adjConst.toLocaleString()}<br>` +
-    `Adjusted infrastructure: $${adjInfra.toLocaleString()}<br>` +
+    `Adjusted gross realisation: $${formatNumber(adjGR)}<br>` +
+    `Adjusted construction: $${formatNumber(adjConst)}<br>` +
+    `Adjusted infrastructure: $${formatNumber(adjInfra)}<br>` +
     `<em>Re-enter these values above and click away to see full residual update.</em>`;
 }
 
-document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('input', calc));
+// Format on blur, allow free typing
+document.querySelectorAll('input[type=text]').forEach(el => {
+  el.addEventListener('blur', function() {
+    const val = parseNumber(this.value);
+    this.value = formatNumber(val);
+    calc();
+  });
+  el.addEventListener('input', calc);
+});
+
 calc();
 
 document.getElementById('learningMode').addEventListener('change', function() {
