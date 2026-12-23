@@ -8,52 +8,84 @@
 body { font-family: system-ui, sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
 h1 { font-size: 1.4rem; }
 label { display: block; margin-top: 0.8rem; font-weight: 500; }
-input[type=number], textarea { width: 100%; padding: 0.4rem; box-sizing: border-box; }
+input[type=number], textarea, select { width: 100%; padding: 0.4rem; box-sizing: border-box; }
 .note { background: #f0f7ff; padding: 0.6rem; border-left: 3px solid #0066cc; margin: 0.4rem 0; font-size: 0.9rem; display: none; }
 .result { background: #f5f5f5; padding: 1rem; margin-top: 1rem; }
 button { margin-top: 1rem; padding: 0.5rem 1rem; }
 .toggle { margin: 1rem 0; }
+.scenario-desc { font-style: italic; margin: 0.5rem 0; }
 </style>
 </head>
 <body>
 <h1>Residual Feasibility Study Tool</h1>
-<p>Minimal practice calculator for SSUD71-124. Enter your own numbers. All calculations are automatic and transparent.</p>
+<p>Minimal practice calculator for SSUD71-124. Enter your own numbers or load a scenario. All calculations are automatic and transparent.</p>
 
 <div class="toggle">
 <label><input type="checkbox" id="learningMode"> Learning mode (show explanatory notes)</label>
 </div>
 
 <div id="notes">
-<div class="note" data-for="residual">Residual land value is the maximum price that can be paid for the site while still achieving the target developer margin. It is the primary pre-commitment decision metric (Reed; Moorhead et al.).</div>
-<div class="note" data-for="planning">A planning control (density, height, overlay or infrastructure charge) changes either yield or cost. That change flows directly into residual land value.</div>
-<div class="note" data-for="sensitivity">Varying one input at a time isolates the effect of that risk factor on residual value and margin (Moorhead et al.).</div>
+<div class="note">Residual land value is the maximum price that can be paid for the site while still achieving the target developer margin. It is the primary pre-commitment decision metric (Reed; Moorhead et al.).</div>
+<div class="note">A planning control (density, height, overlay or infrastructure charge) changes either yield or cost. That change flows directly into residual land value.</div>
+<div class="note">Varying one input at a time isolates the effect of that risk factor on residual value and margin (Moorhead et al.).</div>
 </div>
 
+<label>Load a practice scenario</label>
+<select id="scenarioSelect">
+<option value="">-- Select a scenario --</option>
+<option value="0">Suburban 1 – Standard 4-lot subdivision</option>
+<option value="1">Suburban 2 – Townhouse site</option>
+<option value="2">Suburban 3 – Small apartment site</option>
+<option value="3">Suburban 4 – Dual occupancy</option>
+<option value="4">Suburban 5 – Greenfield lot</option>
+<option value="5">Density constrained 1 – Height limit</option>
+<option value="6">Density constrained 2 – Overlay restriction</option>
+<option value="7">Density constrained 3 – Lower yield</option>
+<option value="8">Density constrained 4 – Setback impact</option>
+<option value="9">Density constrained 5 – Heritage overlay</option>
+<option value="10">High infra 1 – Major charge</option>
+<option value="11">High infra 2 – Headworks</option>
+<option value="12">High infra 3 – Contribution plan</option>
+<option value="13">High infra 4 – Service upgrade</option>
+<option value="14">High infra 5 – Combined charges</option>
+</select>
+<button onclick="loadScenario()">Load selected scenario</button>
+<div id="scenarioDesc" class="scenario-desc"></div>
+
 <label>Gross realisation ($)</label>
+<div class="note">Total expected revenue from sales or capitalised rents of the completed development.</div>
 <input type="number" id="gr" value="0" step="1000">
 
 <label>Selling costs ($)</label>
+<div class="note">Agent commissions, marketing, and legal costs associated with selling the finished product.</div>
 <input type="number" id="selling" value="0" step="1000">
 
 <label>Construction costs ($)</label>
+<div class="note">All hard construction costs to complete the building or civil works.</div>
 <input type="number" id="construction" value="0" step="1000">
 
 <label>Infrastructure charges ($)</label>
+<div class="note">Developer contributions or headworks charges levied by the local authority.</div>
 <input type="number" id="infra" value="0" step="1000">
 
 <label>Government taxes and charges ($)</label>
+<div class="note">Stamp duty, GST adjustments, and other statutory taxes applicable to the project.</div>
 <input type="number" id="gov" value="0" step="1000">
 
 <label>Professional fees ($)</label>
+<div class="note">Consultants, architects, engineers, project managers, and legal fees.</div>
 <input type="number" id="fees" value="0" step="1000">
 
 <label>Contingency ($)</label>
+<div class="note">Allowance for unforeseen cost increases during construction.</div>
 <input type="number" id="contingency" value="0" step="1000">
 
 <label>Finance costs ($)</label>
+<div class="note">Interest and fees on development funding during the project period.</div>
 <input type="number" id="finance" value="0" step="1000">
 
 <label>Target developer margin / profit ($)</label>
+<div class="note">The minimum profit the developer requires, expressed as a dollar amount (often derived from a percentage of cost or realisation).</div>
 <input type="number" id="margin" value="0" step="1000">
 
 <div class="result">
@@ -77,6 +109,41 @@ button { margin-top: 1rem; padding: 0.5rem 1rem; }
 <textarea id="notesText" rows="6" placeholder="Write your own explanation here..."></textarea>
 
 <script>
+const scenarios = [
+  {desc: "Standard 4-lot suburban subdivision on a flat site with no overlays.", gr: 2400000, selling: 120000, construction: 800000, infra: 160000, gov: 80000, fees: 100000, contingency: 80000, finance: 60000, margin: 300000},
+  {desc: "Townhouse development on a corner site with good access.", gr: 3200000, selling: 160000, construction: 1400000, infra: 200000, gov: 100000, fees: 140000, contingency: 140000, finance: 90000, margin: 400000},
+  {desc: "Small apartment site in an established suburb.", gr: 4500000, selling: 225000, construction: 2200000, infra: 280000, gov: 140000, fees: 200000, contingency: 220000, finance: 150000, margin: 550000},
+  {desc: "Dual occupancy on a standard residential lot.", gr: 1600000, selling: 80000, construction: 550000, infra: 90000, gov: 50000, fees: 70000, contingency: 55000, finance: 40000, margin: 200000},
+  {desc: "Greenfield lot with basic services available.", gr: 1800000, selling: 90000, construction: 400000, infra: 120000, gov: 60000, fees: 80000, contingency: 40000, finance: 50000, margin: 250000},
+  {desc: "Height limit reduces yield on an otherwise suitable site.", gr: 2800000, selling: 140000, construction: 1100000, infra: 180000, gov: 90000, fees: 120000, contingency: 110000, finance: 70000, margin: 350000},
+  {desc: "Environmental overlay restricts building footprint.", gr: 2100000, selling: 105000, construction: 750000, infra: 150000, gov: 70000, fees: 90000, contingency: 75000, finance: 55000, margin: 280000},
+  {desc: "Lower density zoning forces fewer dwellings.", gr: 1900000, selling: 95000, construction: 650000, infra: 130000, gov: 65000, fees: 85000, contingency: 65000, finance: 48000, margin: 240000},
+  {desc: "Increased setbacks reduce saleable area.", gr: 2500000, selling: 125000, construction: 950000, infra: 170000, gov: 85000, fees: 110000, contingency: 95000, finance: 65000, margin: 320000},
+  {desc: "Heritage overlay requires design concessions.", gr: 2300000, selling: 115000, construction: 1000000, infra: 160000, gov: 80000, fees: 130000, contingency: 100000, finance: 70000, margin: 300000},
+  {desc: "High infrastructure charge on a well-located site.", gr: 3000000, selling: 150000, construction: 1200000, infra: 450000, gov: 100000, fees: 130000, contingency: 120000, finance: 80000, margin: 380000},
+  {desc: "Significant headworks contribution required.", gr: 2700000, selling: 135000, construction: 1050000, infra: 380000, gov: 90000, fees: 115000, contingency: 105000, finance: 70000, margin: 340000},
+  {desc: "Contribution plan levy is material.", gr: 2600000, selling: 130000, construction: 1000000, infra: 360000, gov: 85000, fees: 110000, contingency: 100000, finance: 68000, margin: 330000},
+  {desc: "Service upgrade costs add to infrastructure.", gr: 2900000, selling: 145000, construction: 1150000, infra: 420000, gov: 95000, fees: 125000, contingency: 115000, finance: 75000, margin: 360000},
+  {desc: "Combined infrastructure and headworks charges.", gr: 3100000, selling: 155000, construction: 1250000, infra: 480000, gov: 105000, fees: 135000, contingency: 125000, finance: 85000, margin: 400000}
+];
+
+function loadScenario() {
+  const idx = document.getElementById('scenarioSelect').value;
+  if (idx === '') return;
+  const s = scenarios[idx];
+  document.getElementById('gr').value = s.gr;
+  document.getElementById('selling').value = s.selling;
+  document.getElementById('construction').value = s.construction;
+  document.getElementById('infra').value = s.infra;
+  document.getElementById('gov').value = s.gov;
+  document.getElementById('fees').value = s.fees;
+  document.getElementById('contingency').value = s.contingency;
+  document.getElementById('finance').value = s.finance;
+  document.getElementById('margin').value = s.margin;
+  document.getElementById('scenarioDesc').textContent = s.desc;
+  calc();
+}
+
 function calc() {
   const gr = +document.getElementById('gr').value || 0;
   const selling = +document.getElementById('selling').value || 0;
@@ -107,7 +174,6 @@ function runSensitivity() {
   const constPct = +document.getElementById('sensConst').value || 0;
   const infraPct = +document.getElementById('sensInfra').value || 0;
 
-  // Simple display of adjusted residual (user can re-enter for full calc)
   const adjGR = baseGR * (1 + salePct/100);
   const adjConst = baseConst * (1 + constPct/100);
   const adjInfra = baseInfra * (1 + infraPct/100);
